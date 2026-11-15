@@ -232,7 +232,7 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
     if (status !== "offline") return;
     let stop = false;
     const check = () => {
-      fetch("/api/live/stats")
+      fetch("/api/live/stats?view=now")
         .then((r) => r.json())
         .then((d) => {
           if (stop) return;

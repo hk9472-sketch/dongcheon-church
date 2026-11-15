@@ -16,7 +16,7 @@ export default function LiveViewerCount() {
   useEffect(() => {
     let stopped = false;
     const fetchOnce = () => {
-      fetch("/api/live/stats")
+      fetch("/api/live/stats?view=now")
         .then((r) => r.json())
         .then((d) => {
           if (stopped) return;
