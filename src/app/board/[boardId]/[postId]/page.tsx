@@ -11,6 +11,7 @@ import PostActions from "@/components/board/PostActions";
 import SecretPostUnlock from "@/components/board/SecretPostUnlock";
 import HitCounter from "@/components/board/HitCounter";
 import FloppyIcon from "@/components/icons/FloppyIcon";
+import { displayIp } from "@/lib/ipDisplay";
 import BoardGuideBox from "@/components/board/BoardGuideBox";
 
 
@@ -167,6 +168,10 @@ export default async function PostDetailPage({ params }: PageProps) {
     );
   }
 
+  // IP 표시 (게시판 설정 useShowIp) — 관리자는 전체, 그 외는 앞 두 자리만. 설정 꺼짐이면 표시 안 함.
+  const ipFull = currentUser ? currentUser.isAdmin <= 2 : false;
+  const showIpFor = (ip: string | null | undefined) => (board.useShowIp ? displayIp(ip, ipFull) : null);
+
   // 4. 댓글 조회 (제로보드: select * from $t_comment_$id where parent='$no')
   const comments = await prisma.comment.findMany({
     where: { postId: post.id },
@@ -297,6 +302,11 @@ export default async function PostDetailPage({ params }: PageProps) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-500">
             <span>
               <strong className="text-gray-700">{post.authorName}</strong>
+              {showIpFor(post.authorIp) && (
+                <span className="ml-1.5 text-xs text-gray-400" title="작성자 IP">
+                  ({showIpFor(post.authorIp)})
+                </span>
+              )}
             </span>
             <span>{formatDate(post.createdAt)}</span>
             {post.lastEditedAt && (
@@ -484,6 +494,7 @@ export default async function PostDetailPage({ params }: PageProps) {
             return {
               id: c.id,
               authorName: c.authorName,
+              ip: showIpFor(c.authorIp),
               content: viewable ? c.content : "",
               isSecret: c.isSecret,
               locked: !viewable,

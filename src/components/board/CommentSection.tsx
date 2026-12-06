@@ -28,6 +28,8 @@ const TipTapEditor = dynamic(() => import("@/components/board/TipTapEditor"), {
 interface Comment {
   id: number;
   authorName: string;
+  /** 게시판 IP 표시 설정이 켜진 경우만 — 서버에서 가려서(관리자 외 앞 두 자리) 보냄 */
+  ip?: string | null;
   content: string;
   isSecret: boolean;
   createdAt: string;
@@ -659,6 +661,9 @@ export default function CommentSection({ boardSlug, postId, commentPolicy, comme
                       />
                     )}
                     <strong className="text-gray-700">{comment.authorName}</strong>
+                    {comment.ip && (
+                      <span className="text-[11px] text-gray-400" title="작성자 IP">({comment.ip})</span>
+                    )}
                     {comment.isSecret && (
                       <span className="text-[11px] text-red-500" title="잠금 댓글(비밀)">🔒</span>
                     )}

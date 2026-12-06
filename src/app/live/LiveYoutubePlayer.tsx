@@ -6,8 +6,11 @@ import { useEffect, useRef, useState } from "react";
  * /live 페이지의 임베드 YouTube 플레이어.
  *  · IFrame Player API 로 PLAYING/PAUSED 이벤트를 받아 sessionId 와 함께
  *    분 단위 hb 를 서버에 전송. 같은 (sessionId, 분) 1 row 로 자동 dedup.
- *  · 소리: 브라우저 자동재생 정책상 '음소거'로만 자동재생이 가능하므로 음소거로 시작하고,
- *    사용자가 페이지를 처음 터치/클릭하는 순간 음소거 해제 + 최대 음량(100)으로 전환.
+ *  · 소리: 처음 들어오면 최대 음량(100)·소리 켬으로 재생을 시도한다 (음소거로 시작하지 않음).
+ *    메뉴를 눌러 들어온 경우 대부분의 브라우저가 소리 있는 자동재생을 허용한다.
+ *    브라우저가 막으면 영상의 재생 버튼을 한 번 누르면 최대 음량으로 나온다.
+ *    (유튜브에 저장된 음량·음소거 설정이 있어도 처음 들어올 때 최대 음량으로 덮어씀)
+ *    그래도 음소거 상태면 페이지 첫 터치/클릭 또는 아래 [소리 켜기] 로 해제.
  *  · 영상 아래 소리 조절 바(음소거/슬라이더/최대) — 공식 API(unMute/setVolume) 사용,
  *    플레이어 위를 가리지 않음(YouTube 정책 준수).
  *  · 방송이 없을 때(채널 live_stream 이 재생 불가 — onReady 의 isPlayable=false 또는 onError)
@@ -38,6 +41,7 @@ interface YTPlayer {
   unMute(): void;
   isMuted(): boolean;
   setVolume(v: number): void;
+  playVideo?(): void;
   getVolume(): number;
 }
 
@@ -84,7 +88,8 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
   const hbTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [src, setSrc] = useState("");
   const [ready, setReady] = useState(false);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const autoUnmuteTriedRef = useRef(false);
   const [volume, setVol] = useState(100);
   const [isIOS] = useState(detectIOS);
   // 방송 상태 — checking: 확인 중(유튜브 오류 화면이 비치지 않게 가림) / live / offline
@@ -93,7 +98,7 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
 
   // origin 은 클라이언트에서만 알 수 있으므로 mount 후 src 구성 (SSR hydration mismatch 방지).
   //  · enablejsapi=1 + origin → IFrame Player API 바인딩(이게 없으면 hb·소리제어 불가)
-  //  · mute=1                → 브라우저 자동재생 정책상 음소거여야 자동재생됨
+  //  · mute 없음              → 소리 켠 채 시작 (처음부터 최대 음량 — onReady 에서 unMute + setVolume(100))
   //  · playsinline=1         → 모바일에서 전체화면 강제 전환 방지
   useEffect(() => {
     if (!embedUrl) {
@@ -102,7 +107,7 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
     }
     const sep = embedUrl.includes("?") ? "&" : "?";
     const origin = encodeURIComponent(window.location.origin);
-    setSrc(`${embedUrl}${sep}enablejsapi=1&mute=1&playsinline=1&origin=${origin}`);
+    setSrc(`${embedUrl}${sep}enablejsapi=1&playsinline=1&origin=${origin}`);
   }, [embedUrl]);
 
   useEffect(() => {
@@ -148,8 +153,10 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
                 setStatus("live");
               }
               try {
-                // 음소거 상태여도 음량은 미리 100 — 음소거 해제 즉시 최대 음량
+                // 처음 진입: 최대 음량 + 소리 켬으로 재생 시도 (유튜브에 저장된 낮은 음량/음소거도 덮어씀)
                 e.target.setVolume(100);
+                e.target.unMute();
+                e.target.playVideo?.();
                 setMuted(e.target.isMuted());
               } catch {
                 /* ignore */
@@ -161,6 +168,19 @@ export default function LiveYoutubePlayer({ embedUrl, offline }: Props) {
               if (e.data === 1) {
                 startHb();
                 setStatus("live");
+                // 첫 재생이 음소거로 시작됐으면(브라우저가 소리 자동재생을 막고 음소거로 돌린 경우) 한 번 더 소리 켬
+                if (!autoUnmuteTriedRef.current) {
+                  autoUnmuteTriedRef.current = true;
+                  try {
+                    const p = playerRef.current;
+                    if (p?.isMuted()) {
+                      p.unMute();
+                      p.setVolume(100);
+                    }
+                  } catch {
+                    /* ignore */
+                  }
+                }
               } else stopHb();
             },
             // 150/101 = 재생 불가(방송 없음 등), 100 = 영상 없음

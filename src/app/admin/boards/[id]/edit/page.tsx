@@ -81,10 +81,32 @@ export default function AdminBoardEditPage() {
 
   if (loading) return <div className="py-12 text-center text-gray-400">로딩 중...</div>;
 
-  const levelOptions = [1, 2, 3, 5, 7, 9, 10].map((v) => ({
+  // 숫자가 클수록 넓게 허용 — 99 = 비회원(로그인 안 한 사람)까지 누구나
+  const levelOptions = [1, 2, 3, 5, 7, 9, 10, 99].map((v) => ({
     value: v,
-    label: v === 1 ? "레벨1 (최고관리자)" : v === 10 ? "레벨10 (일반회원)" : `레벨 ${v}`,
+    label:
+      v === 1 ? "레벨1 (최고관리자)" : v === 10 ? "레벨10 (회원만)" : v === 99 ? "비회원 포함 (누구나)" : `레벨 ${v}`,
   }));
+  const featureLabels: Record<string, string> = {
+    useCategory: "카테고리",
+    useComment: "댓글",
+    useSecret: "비밀글",
+    useReply: "답글",
+    useHtml: "HTML",
+    useFileUpload: "파일첨부",
+    useAutolink: "자동링크",
+    useShowIp: "IP 보이기",
+  };
+  const grantLabels: Record<string, string> = {
+    grantList: "목록 보기",
+    grantView: "글 읽기",
+    grantWrite: "글쓰기",
+    grantComment: "댓글 쓰기",
+    grantReply: "답글 쓰기",
+    grantDelete: "삭제",
+    grantNotice: "공지 등록",
+    grantViewSecret: "비밀글 보기",
+  };
 
   return (
     <div className="space-y-6">
@@ -186,7 +208,7 @@ export default function AdminBoardEditPage() {
               {["useCategory","useComment","useSecret","useReply","useHtml","useFileUpload","useAutolink","useShowIp"].map((k) => (
                 <label key={k} className="flex items-center gap-2 text-sm cursor-pointer">
                   <input type="checkbox" name={k} checked={!!form[k]} onChange={handleChange} className="rounded border-gray-300 text-blue-600" />
-                  {k.replace("use", "")}
+                  {featureLabels[k] ?? k.replace("use", "")}
                 </label>
               ))}
             </div>
@@ -282,7 +304,7 @@ export default function AdminBoardEditPage() {
           <div className="p-4 grid grid-cols-2 lg:grid-cols-4 gap-4">
             {["grantList","grantView","grantWrite","grantComment","grantReply","grantDelete","grantNotice","grantViewSecret"].map((k) => (
               <div key={k}>
-                <label className="block text-xs text-gray-500 mb-1">{k.replace("grant", "")}</label>
+                <label className="block text-xs text-gray-500 mb-1">{grantLabels[k] ?? k.replace("grant", "")}</label>
                 <select name={k} value={Number(form[k]) || 10} onChange={handleChange}
                   className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded focus:outline-none focus:border-blue-500">
                   {levelOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

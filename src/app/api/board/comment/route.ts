@@ -3,6 +3,7 @@ import prisma from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { sanitizeHtml, stripAllHtml } from "@/lib/sanitize";
 import { verifyCaptcha } from "@/lib/captcha";
+import { getClientIp } from "@/lib/rateLimit";
 
 /** 세션 쿠키에서 사용자 정보를 가져오는 헬퍼 */
 async function getSessionUser(request: NextRequest) {
@@ -95,7 +96,10 @@ export async function POST(request: NextRequest) {
         password: hashedPw,
         content: safeContent,
         isSecret: !!isSecret,
-        authorIp: request.headers.get("x-forwarded-for")?.split(",")[0] || null,
+        authorIp: (() => {
+          const ip = getClientIp(request);
+          return ip !== "unknown" ? ip.slice(0, 45) : null;
+        })(),
       },
     });
 

@@ -29,8 +29,8 @@ export default function AdminBoardCreatePage() {
     useAutolink: true,
     useShowIp: false,
     maxUploadSize: 2097152,
-    grantList: 10,
-    grantView: 10,
+    grantList: 99,
+    grantView: 99,
     grantWrite: 10,
     grantComment: 10,
     grantReply: 10,
@@ -94,7 +94,8 @@ export default function AdminBoardCreatePage() {
     { value: 5, label: "레벨 5" },
     { value: 7, label: "레벨 7" },
     { value: 9, label: "레벨 9" },
-    { value: 10, label: "레벨 10 (일반회원)" },
+    { value: 10, label: "레벨 10 (회원만)" },
+    { value: 99, label: "비회원 포함 (누구나)" },
   ];
 
   return (
