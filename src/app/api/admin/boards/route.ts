@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 
+/** 숫자 칸 — 문자열("99")도 숫자로. 숫자가 아니거나 범위 밖이면 undefined(그 칸은 저장 안 함) */
+function toInt(v: unknown, min: number, max: number): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  if (!Number.isInteger(n) || n < min || n > max) return undefined;
+  return n;
+}
+/** 권한 레벨: 1(최고관리자) ~ 99(비회원 포함 누구나) */
+const grant = (v: unknown) => toInt(v, 1, 99);
+
 // 관리자 인증 헬퍼
 async function verifyAdmin(request: NextRequest) {
   const sessionToken = request.cookies.get("dc_session")?.value;
@@ -53,8 +62,8 @@ export async function POST(request: NextRequest) {
         boardType: body.boardType || "BBS",
         skinName: body.skinName || null,
         groupId: group.id,
-        postsPerPage: body.postsPerPage || 15,
-        pagesPerBlock: body.pagesPerBlock || 8,
+        postsPerPage: toInt(body.postsPerPage, 1, 1000) ?? 15,
+        pagesPerBlock: toInt(body.pagesPerBlock, 1, 100) ?? 8,
         useCategory: body.useCategory ?? false,
         useComment: body.useComment ?? true,
         defaultCommentPolicy: body.defaultCommentPolicy || "ALLOW_EDIT",
@@ -64,16 +73,16 @@ export async function POST(request: NextRequest) {
         useFileUpload: body.useFileUpload ?? false,
         useAutolink: body.useAutolink ?? true,
         useShowIp: body.useShowIp ?? false,
-        maxUploadSize: body.maxUploadSize || 2097152,
-        grantList: body.grantList ?? 99,
-        grantView: body.grantView ?? 99,
-        grantWrite: body.grantWrite ?? 10,
-        grantComment: body.grantComment ?? 10,
-        grantReply: body.grantReply ?? 10,
-        grantDelete: body.grantDelete ?? 1,
-        grantNotice: body.grantNotice ?? 1,
-        grantViewSecret: body.grantViewSecret ?? 1,
-        sortOrder: body.sortOrder ?? 0,
+        maxUploadSize: toInt(body.maxUploadSize, 1, 2147483647) ?? 2097152,
+        grantList: grant(body.grantList) ?? 99,
+        grantView: grant(body.grantView) ?? 99,
+        grantWrite: grant(body.grantWrite) ?? 10,
+        grantComment: grant(body.grantComment) ?? 10,
+        grantReply: grant(body.grantReply) ?? 10,
+        grantDelete: grant(body.grantDelete) ?? 1,
+        grantNotice: grant(body.grantNotice) ?? 1,
+        grantViewSecret: grant(body.grantViewSecret) ?? 1,
+        sortOrder: toInt(body.sortOrder, -100000, 100000) ?? 0,
         showInMenu: body.showInMenu ?? true,
         showOnMain: body.showOnMain ?? true,
         requireLogin: body.requireLogin ?? false,

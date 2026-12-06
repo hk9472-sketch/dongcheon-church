@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 
+/** 숫자 칸 — 문자열("99")도 숫자로. 숫자가 아니거나 범위 밖이면 undefined(그 칸은 저장 안 함) */
+function toInt(v: unknown, min: number, max: number): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+  if (!Number.isInteger(n) || n < min || n > max) return undefined;
+  return n;
+}
+/** 권한 레벨: 1(최고관리자) ~ 99(비회원 포함 누구나) */
+const grant = (v: unknown) => toInt(v, 1, 99);
+
 async function verifyAdmin(request: NextRequest) {
   const sessionToken = request.cookies.get("dc_session")?.value;
   if (!sessionToken) return null;
@@ -47,8 +56,8 @@ export async function PUT(
         title: body.title,
         boardType: body.boardType,
         skinName: body.skinName || null,
-        postsPerPage: body.postsPerPage,
-        pagesPerBlock: body.pagesPerBlock,
+        postsPerPage: toInt(body.postsPerPage, 1, 1000),
+        pagesPerBlock: toInt(body.pagesPerBlock, 1, 100),
         useCategory: body.useCategory,
         useComment: body.useComment,
         defaultCommentPolicy: body.defaultCommentPolicy,
@@ -58,16 +67,16 @@ export async function PUT(
         useFileUpload: body.useFileUpload,
         useAutolink: body.useAutolink,
         useShowIp: body.useShowIp,
-        maxUploadSize: body.maxUploadSize,
-        grantList: body.grantList,
-        grantView: body.grantView,
-        grantWrite: body.grantWrite,
-        grantComment: body.grantComment,
-        grantReply: body.grantReply,
-        grantDelete: body.grantDelete,
-        grantNotice: body.grantNotice,
-        grantViewSecret: body.grantViewSecret,
-        sortOrder: body.sortOrder,
+        maxUploadSize: toInt(body.maxUploadSize, 0, 2147483647),
+        grantList: grant(body.grantList),
+        grantView: grant(body.grantView),
+        grantWrite: grant(body.grantWrite),
+        grantComment: grant(body.grantComment),
+        grantReply: grant(body.grantReply),
+        grantDelete: grant(body.grantDelete),
+        grantNotice: grant(body.grantNotice),
+        grantViewSecret: grant(body.grantViewSecret),
+        sortOrder: toInt(body.sortOrder, -100000, 100000),
         showInMenu: body.showInMenu,
         showOnMain: body.showOnMain,
         requireLogin: body.requireLogin,

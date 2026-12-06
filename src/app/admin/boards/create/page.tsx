@@ -47,7 +47,8 @@ export default function AdminBoardCreatePage() {
     const { name, value, type } = e.target;
     if (type === "checkbox") {
       setForm({ ...form, [name]: (e.target as HTMLInputElement).checked });
-    } else if (type === "number") {
+    } else if (type === "number" || name.startsWith("grant")) {
+      // 권한(grant*) 선택 칸도 숫자로 — 문자열("99")로 보내면 DB 저장이 실패함
       setForm({ ...form, [name]: parseInt(value, 10) || 0 });
     } else {
       setForm({ ...form, [name]: value });
