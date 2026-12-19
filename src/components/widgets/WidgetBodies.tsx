@@ -102,7 +102,7 @@ export function BoardBody({
           style={{ height: "var(--skin-widget-row-height, 1.75rem)" }}
         >
           {post ? (
-            <Link
+            <Link prefetch={false}
               href={`/board/${slug}/${post.id}`}
               className="flex items-center px-2.5 sm:px-3 hover:bg-gray-50 transition-colors group w-full min-w-0"
             >
@@ -197,7 +197,7 @@ export function RecentPostsBody({ posts, rows }: { posts: RecentPost[]; rows: nu
           style={{ height: "var(--skin-widget-row-height, 1.75rem)" }}
         >
           {post ? (
-            <Link
+            <Link prefetch={false}
               href={`/board/${post.boardSlug}/${post.id}`}
               className="flex items-center px-2.5 sm:px-3 hover:bg-gray-50 transition-colors group w-full min-w-0"
             >
@@ -278,7 +278,7 @@ export function RecentCommentsBody({
           style={{ height: "var(--skin-widget-row-height, 1.75rem)" }}
         >
           {comment ? (
-            <Link
+            <Link prefetch={false}
               href={`/board/${comment.post.board.slug}/${comment.postId}#comment-${comment.id}`}
               className="flex items-center px-2.5 sm:px-3 hover:bg-gray-50 transition-colors group w-full min-w-0"
             >

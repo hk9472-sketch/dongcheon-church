@@ -181,32 +181,32 @@ export default function BoardListTable({
                 </th>
               )}
               <th className="w-16 py-2.5 text-center font-medium">
-                <Link href={`/board/${boardSlug}?select_arrange=headnum&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=headnum&desc=${toggleDesc}`}>
                   번호{sortArrow("headnum")}
                 </Link>
               </th>
               <th className="py-2.5 text-left font-medium">
-                <Link href={`/board/${boardSlug}?select_arrange=subject&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=subject&desc=${toggleDesc}`}>
                   제목{sortArrow("subject")}
                 </Link>
               </th>
               <th className="w-24 py-2.5 text-center font-medium hidden sm:table-cell">
-                <Link href={`/board/${boardSlug}?select_arrange=name&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=name&desc=${toggleDesc}`}>
                   작성자{sortArrow("name")}
                 </Link>
               </th>
               <th className="w-24 py-2.5 text-center font-medium hidden md:table-cell">
-                <Link href={`/board/${boardSlug}?select_arrange=reg_date&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=reg_date&desc=${toggleDesc}`}>
                   날짜{sortArrow("reg_date")}
                 </Link>
               </th>
               <th className="w-16 py-2.5 text-center font-medium hidden md:table-cell">
-                <Link href={`/board/${boardSlug}?select_arrange=hit&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=hit&desc=${toggleDesc}`}>
                   조회{sortArrow("hit")}
                 </Link>
               </th>
               <th className="w-14 py-2.5 text-center font-medium hidden lg:table-cell">
-                <Link href={`/board/${boardSlug}?select_arrange=vote&desc=${toggleDesc}`}>
+                <Link prefetch={false} href={`/board/${boardSlug}?select_arrange=vote&desc=${toggleDesc}`}>
                   추천{sortArrow("vote")}
                 </Link>
               </th>
@@ -232,7 +232,7 @@ export default function BoardListTable({
                   </span>
                 </td>
                 <td className="py-2.5 px-2">
-                  <Link
+                  <Link prefetch={false}
                     href={`/board/${boardSlug}/${post.id}`}
                     className="text-gray-900 font-medium hover:text-blue-700"
                   >
@@ -300,7 +300,7 @@ export default function BoardListTable({
                       {post.depth > 0 && (
                         <span className="text-gray-400 text-xs mr-1">└</span>
                       )}
-                      <Link
+                      <Link prefetch={false}
                         href={`/board/${boardSlug}/${post.id}`}
                         className="text-gray-800 hover:text-blue-700"
                       >

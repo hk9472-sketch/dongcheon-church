@@ -50,7 +50,7 @@ export default async function BoardListPage({ params, searchParams }: PageProps)
         <p className="text-sm text-gray-500">
           게시판 ID: {boardId}
         </p>
-        <Link href="/" className="mt-4 inline-block text-blue-600 text-sm hover:underline">
+        <Link prefetch={false} href="/" className="mt-4 inline-block text-blue-600 text-sm hover:underline">
           메인으로 돌아가기
         </Link>
       </div>
@@ -69,7 +69,7 @@ export default async function BoardListPage({ params, searchParams }: PageProps)
         <p className="text-4xl mb-4">🔒</p>
         <h2 className="text-lg font-semibold text-gray-700 mb-2">접근 권한이 없습니다</h2>
         <p className="text-sm text-gray-500">이 게시판은 열람 권한이 있는 회원만 접근할 수 있습니다.</p>
-        <Link href="/" className="mt-4 inline-block text-blue-600 text-sm hover:underline">
+        <Link prefetch={false} href="/" className="mt-4 inline-block text-blue-600 text-sm hover:underline">
           메인으로 돌아가기
         </Link>
       </div>
@@ -181,14 +181,14 @@ export default async function BoardListPage({ params, searchParams }: PageProps)
       {/* 카테고리 선택 (제로보드: $a_category) */}
       {board.useCategory && board.categories.length > 0 && (
         <div className="flex items-center gap-2 text-sm">
-          <Link
+          <Link prefetch={false}
             href={`/board/${boardId}`}
             className={`px-3 py-1 rounded ${!query.category ? "bg-blue-700 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
           >
             전체
           </Link>
           {board.categories.map((cat) => (
-            <Link
+            <Link prefetch={false}
               key={cat.id}
               href={`/board/${boardId}?category=${cat.id}`}
               className={`px-3 py-1 rounded ${query.category === String(cat.id) ? "bg-blue-700 text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}
@@ -203,7 +203,7 @@ export default async function BoardListPage({ params, searchParams }: PageProps)
       {board.boardType === "GALLERY" && (
         <div className="flex gap-1">
           <span className="px-2.5 py-1 text-xs bg-blue-700 text-white rounded skin-badge">목록</span>
-          <Link href={`/board/${boardId}/gallery`} className="px-2.5 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 skin-btn-secondary">
+          <Link prefetch={false} href={`/board/${boardId}/gallery`} className="px-2.5 py-1 text-xs border border-gray-300 rounded hover:bg-gray-50 skin-btn-secondary">
             갤러리
           </Link>
         </div>
@@ -250,8 +250,9 @@ export default async function BoardListPage({ params, searchParams }: PageProps)
           currentSc={query.sc}
         />
 
-        <Link
+        <Link prefetch={false}
           href={`/board/${boardId}/write`}
+          rel="nofollow"
           className="px-5 py-2 bg-blue-700 text-white text-sm font-medium rounded hover:bg-blue-800 transition-colors whitespace-nowrap skin-btn-primary"
         >
           글쓰기

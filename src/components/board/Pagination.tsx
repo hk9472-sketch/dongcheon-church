@@ -36,14 +36,14 @@ export default function Pagination({
     <nav className="flex items-center justify-center gap-1 py-6 select-none">
       {hasPrev && (
         <>
-          <Link
+          <Link prefetch={false}
             href={pageUrl(1)}
             className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
           >
             1
           </Link>
           <span className="text-gray-400 text-xs px-1">..</span>
-          <Link
+          <Link prefetch={false}
             href={pageUrl(startPage - 1)}
             className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
           >
@@ -53,7 +53,7 @@ export default function Pagination({
       )}
 
       {currentPage > 1 && (
-        <Link
+        <Link prefetch={false}
           href={pageUrl(currentPage - 1)}
           className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
         >
@@ -62,7 +62,7 @@ export default function Pagination({
       )}
 
       {pages.map((p) => (
-        <Link
+        <Link prefetch={false}
           key={p}
           href={pageUrl(p)}
           className={`px-3 py-1.5 text-sm border rounded transition-colors ${
@@ -76,7 +76,7 @@ export default function Pagination({
       ))}
 
       {currentPage < totalPages && (
-        <Link
+        <Link prefetch={false}
           href={pageUrl(currentPage + 1)}
           className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
         >
@@ -86,14 +86,14 @@ export default function Pagination({
 
       {hasNext && (
         <>
-          <Link
+          <Link prefetch={false}
             href={pageUrl(endPage + 1)}
             className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
           >
             &raquo;
           </Link>
           <span className="text-gray-400 text-xs px-1">..</span>
-          <Link
+          <Link prefetch={false}
             href={pageUrl(totalPages)}
             className="px-2.5 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-100 text-gray-600"
           >

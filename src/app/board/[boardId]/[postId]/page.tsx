@@ -56,7 +56,7 @@ export default async function PostDetailPage({ params }: PageProps) {
         <p className="text-4xl mb-4">🔒</p>
         <h2 className="text-lg font-semibold text-gray-700 mb-2">접근 권한이 없습니다</h2>
         <p className="text-sm text-gray-500">이 게시판은 열람 권한이 있는 회원만 접근할 수 있습니다.</p>
-        <Link href={`/board/${boardId}`} className="mt-4 inline-block text-blue-600 text-sm hover:underline">
+        <Link prefetch={false} href={`/board/${boardId}`} className="mt-4 inline-block text-blue-600 text-sm hover:underline">
           목록으로
         </Link>
       </div>
@@ -114,7 +114,7 @@ export default async function PostDetailPage({ params }: PageProps) {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <Link href={`/board/${boardId}`} className="text-lg font-bold text-gray-800 hover:text-blue-700">
+          <Link prefetch={false} href={`/board/${boardId}`} className="text-lg font-bold text-gray-800 hover:text-blue-700">
             {board.title}
           </Link>
         </div>
@@ -149,7 +149,7 @@ export default async function PostDetailPage({ params }: PageProps) {
             {/* 비로그인 사용자: 로그인하면 본인 작성 글 또는 권한자 케이스 자동 통과 */}
             {!currentUser && (
               <div className="mt-4">
-                <Link
+                <Link prefetch={false}
                   href={`/auth/login?redirect=/board/${boardId}/${postId}`}
                   className="inline-block px-5 py-2 text-sm bg-blue-700 text-white rounded hover:bg-blue-800"
                 >
@@ -160,7 +160,7 @@ export default async function PostDetailPage({ params }: PageProps) {
           </div>
         </article>
         <div className="flex items-center justify-between">
-          <Link href={`/board/${boardId}`} className="px-5 py-2 text-sm border border-gray-400 rounded hover:bg-gray-50">
+          <Link prefetch={false} href={`/board/${boardId}`} className="px-5 py-2 text-sm border border-gray-400 rounded hover:bg-gray-50">
             목록
           </Link>
         </div>
@@ -274,7 +274,7 @@ export default async function PostDetailPage({ params }: PageProps) {
 
       {/* 게시판 제목 */}
       <div className="flex items-center justify-between">
-        <Link href={`/board/${boardId}`} className="text-lg font-bold text-gray-800 hover:text-blue-700">
+        <Link prefetch={false} href={`/board/${boardId}`} className="text-lg font-bold text-gray-800 hover:text-blue-700">
           {board.title}
         </Link>
       </div>
@@ -422,7 +422,7 @@ export default async function PostDetailPage({ params }: PageProps) {
 
       {/* 하단 버튼 — 게시글과 관련답글/댓글 사이 */}
       <div className="flex items-center justify-between">
-        <Link
+        <Link prefetch={false}
           href={`/board/${boardId}`}
           className="px-5 py-2 text-sm border border-gray-400 rounded hover:bg-gray-50 transition-colors"
         >
@@ -430,15 +430,17 @@ export default async function PostDetailPage({ params }: PageProps) {
         </Link>
         <div className="flex gap-2">
           {board.useReply && (
-            <Link
+            <Link prefetch={false}
               href={`/board/${boardId}/write?mode=reply&no=${post.id}`}
+              rel="nofollow"
               className="px-4 py-2 text-sm border border-gray-400 rounded hover:bg-gray-50 transition-colors"
             >
               답글
             </Link>
           )}
-          <Link
+          <Link prefetch={false}
             href={`/board/${boardId}/write`}
+            rel="nofollow"
             className="px-5 py-2 text-sm bg-blue-700 text-white rounded hover:bg-blue-800 transition-colors skin-btn-primary"
           >
             글쓰기
@@ -455,7 +457,7 @@ export default async function PostDetailPage({ params }: PageProps) {
           <ul className="divide-y divide-gray-200">
             {posts.map((reply) => (
               <li key={reply.id}>
-                <Link
+                <Link prefetch={false}
                   href={`/board/${boardId}/${reply.id}`}
                   className="flex items-center px-4 py-2.5 hover:bg-gray-50 text-sm"
                   style={{ paddingLeft: 16 + reply.depth * 16 }}
@@ -512,7 +514,7 @@ export default async function PostDetailPage({ params }: PageProps) {
         <div className="bg-white rounded-lg shadow-sm border border-gray-400 overflow-hidden">
           <div className="px-4 py-2 bg-gray-50 border-b border-gray-300 flex items-center justify-between">
             <h3 className="text-sm font-medium text-gray-700">게시글 목록</h3>
-            <Link
+            <Link prefetch={false}
               href={`/board/${boardId}`}
               className="text-sm text-blue-600 hover:text-blue-800"
             >
@@ -549,7 +551,7 @@ export default async function PostDetailPage({ params }: PageProps) {
                             {p.subject}
                           </span>
                         ) : (
-                          <Link
+                          <Link prefetch={false}
                             href={`/board/${boardId}/${p.id}`}
                             className="text-gray-700 hover:text-blue-700 truncate"
                           >

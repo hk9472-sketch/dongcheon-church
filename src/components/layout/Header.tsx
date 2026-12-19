@@ -156,7 +156,7 @@ export default function Header() {
         <div className="max-w-[1400px] mx-auto px-4">
           <div className="flex items-center justify-between h-16">
             {/* 로고 */}
-            <Link href="/" className="flex items-center gap-3 group flex-shrink-0">
+            <Link prefetch={false} href="/" className="flex items-center gap-3 group flex-shrink-0">
               <div className="w-1 h-10 bg-gradient-to-b from-blue-600 to-indigo-600 rounded-full" />
               <div>
                 <span className="block text-xl font-extrabold text-gray-800 group-hover:text-blue-800 transition-colors leading-tight tracking-[0.42em]">
@@ -192,7 +192,7 @@ export default function Header() {
             {/* 로그인 상태 */}
             <div className="hidden md:flex items-center gap-2 flex-shrink-0">
               {liveEnabled && (
-                <Link
+                <Link prefetch={false}
                   href="/live-worship"
                   className="px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 rounded-lg hover:from-red-700 hover:to-rose-700 shadow-sm hover:shadow transition-all flex items-center gap-1.5"
                   title="실시간 예배 / 집회"
@@ -206,14 +206,14 @@ export default function Header() {
                   <span className="text-sm text-gray-500">
                     <strong className="text-gray-700 font-semibold">{user.name}</strong>님
                   </span>
-                  <Link
+                  <Link prefetch={false}
                     href="/auth/profile"
                     className="px-3 py-1.5 text-xs font-medium text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
                   >
                     정보수정
                   </Link>
                   {user.isAdmin <= 2 && (
-                    <Link
+                    <Link prefetch={false}
                       href="/admin"
                       className="px-3 py-1.5 text-xs font-medium text-orange-600 border border-orange-200 rounded-lg hover:bg-orange-50 transition-colors"
                     >
@@ -221,7 +221,7 @@ export default function Header() {
                     </Link>
                   )}
                   {(user.councilAccess || user.isAdmin <= 2) && (
-                    <Link
+                    <Link prefetch={false}
                       href="/council"
                       className="px-3 py-1.5 text-xs font-medium text-indigo-600 border border-indigo-200 rounded-lg hover:bg-indigo-50 transition-colors"
                     >
@@ -233,7 +233,7 @@ export default function Header() {
                     user.accOfferingAccess ||
                     user.accDuesAccess ||
                     user.isAdmin <= 2) && (
-                    <Link
+                    <Link prefetch={false}
                       href="/accounting"
                       className="px-3 py-1.5 text-xs font-medium text-teal-600 border border-teal-200 rounded-lg hover:bg-teal-50 transition-colors"
                     >
@@ -249,10 +249,10 @@ export default function Header() {
                 </>
               ) : (
                 <>
-                  <Link href="/auth/login" className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-blue-700 transition-colors">
+                  <Link prefetch={false} href="/auth/login" className="px-3 py-1.5 text-sm font-medium text-gray-500 hover:text-blue-700 transition-colors">
                     로그인
                   </Link>
-                  <Link
+                  <Link prefetch={false}
                     href="/auth/register"
                     className="px-4 py-1.5 text-sm font-medium bg-gradient-to-r from-blue-700 to-indigo-600 text-white rounded-lg hover:from-blue-800 hover:to-indigo-700 shadow-sm hover:shadow transition-all"
                   >
@@ -281,7 +281,7 @@ export default function Header() {
         <div className="mx-auto px-4">
           <div className="flex items-center justify-center gap-0.5 whitespace-nowrap py-1.5">
             {visibleMenu.map((item) => (
-              <Link
+              <Link prefetch={false}
                 key={item.href}
                 href={item.href}
                 className="px-4 py-2 font-medium hover:text-white hover:bg-white/15 rounded transition-all duration-150 shrink-0"
@@ -322,7 +322,7 @@ export default function Header() {
           )}
           <div className="py-1">
             {visibleMenu.map((item) => (
-              <Link
+              <Link prefetch={false}
                 key={item.href}
                 href={item.href}
                 className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-700 rounded-lg mx-1 transition-colors"
@@ -334,7 +334,7 @@ export default function Header() {
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 border-t border-gray-100">
             {liveEnabled && (
-              <Link
+              <Link prefetch={false}
                 href="/live-worship"
                 onClick={() => setMenuOpen(false)}
                 className="px-3 py-1 text-xs font-bold text-white bg-gradient-to-r from-red-600 to-rose-600 rounded-lg shadow-sm flex items-center gap-1.5"
@@ -346,19 +346,19 @@ export default function Header() {
             {user ? (
               <>
                 <span className="text-sm text-gray-600 font-medium">{user.name}님</span>
-                <Link href="/auth/profile" className="text-sm text-blue-600 font-medium" onClick={() => setMenuOpen(false)}>정보수정</Link>
+                <Link prefetch={false} href="/auth/profile" className="text-sm text-blue-600 font-medium" onClick={() => setMenuOpen(false)}>정보수정</Link>
                 {user.isAdmin <= 2 && (
-                  <Link href="/admin" className="text-sm text-orange-600 font-medium" onClick={() => setMenuOpen(false)}>관리</Link>
+                  <Link prefetch={false} href="/admin" className="text-sm text-orange-600 font-medium" onClick={() => setMenuOpen(false)}>관리</Link>
                 )}
                 {(user.councilAccess || user.isAdmin <= 2) && (
-                  <Link href="/council" className="text-sm text-indigo-600 font-medium" onClick={() => setMenuOpen(false)}>권찰회</Link>
+                  <Link prefetch={false} href="/council" className="text-sm text-indigo-600 font-medium" onClick={() => setMenuOpen(false)}>권찰회</Link>
                 )}
                 {(user.accountAccess ||
                   user.accLedgerAccess ||
                   user.accOfferingAccess ||
                   user.accDuesAccess ||
                   user.isAdmin <= 2) && (
-                  <Link href="/accounting" className="text-sm text-teal-600 font-medium" onClick={() => setMenuOpen(false)}>행정실</Link>
+                  <Link prefetch={false} href="/accounting" className="text-sm text-teal-600 font-medium" onClick={() => setMenuOpen(false)}>행정실</Link>
                 )}
                 <button onClick={() => { handleLogout(); setMenuOpen(false); }} className="text-sm text-gray-500">
                   로그아웃
@@ -366,8 +366,8 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Link href="/auth/login" className="text-sm text-gray-600 font-medium" onClick={() => setMenuOpen(false)}>로그인</Link>
-                <Link href="/auth/register" className="text-sm text-blue-700 font-semibold" onClick={() => setMenuOpen(false)}>회원가입</Link>
+                <Link prefetch={false} href="/auth/login" className="text-sm text-gray-600 font-medium" onClick={() => setMenuOpen(false)}>로그인</Link>
+                <Link prefetch={false} href="/auth/register" className="text-sm text-blue-700 font-semibold" onClick={() => setMenuOpen(false)}>회원가입</Link>
               </>
             )}
           </div>

@@ -43,7 +43,7 @@ export default function GalleryCard({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <Link
+      <Link prefetch={false}
         href={href}
         className="group block bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md hover:border-blue-300 transition-all skin-gallery-card"
       >
