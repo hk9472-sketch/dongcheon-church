@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { startVisiblePolling } from "@/lib/visiblePoll";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -74,8 +75,14 @@ export default function VisitorCounter() {
   }, [pathname]);
 
   // 한 페이지에 오래 머무는 사용자도 30초마다 갱신.
+  //  화면에 보일 때만 (숨은 탭은 멈춤). 첫 값은 위 pathname effect 가 이미 받아 오므로 30초 뒤부터.
   useEffect(() => {
-    const t = setInterval(() => {
+    let first = true;
+    return startVisiblePolling(() => {
+      if (first) {
+        first = false;
+        return;
+      }
       fetch("/api/visitor")
         .then((r) => r.json())
         .then((d) => {
@@ -83,7 +90,6 @@ export default function VisitorCounter() {
         })
         .catch(() => {});
     }, 30_000);
-    return () => clearInterval(t);
   }, []);
 
   // 권한 확인 — 첫 mount 만.

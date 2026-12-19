@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
 import prisma from "@/lib/db";
@@ -378,6 +379,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
+      bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
       return NextResponse.json({ postId: parentNo });
     }
 
@@ -440,6 +442,7 @@ export async function POST(request: NextRequest) {
         return created.id;
       });
 
+      bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
       return NextResponse.json({ postId: createdId });
     }
 
@@ -498,6 +501,7 @@ export async function POST(request: NextRequest) {
       return created.id;
     });
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ postId: createdId });
   } catch (error) {
     console.error("Write error:", error);

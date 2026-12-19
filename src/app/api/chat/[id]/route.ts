@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import { cookies } from "next/headers";
 import prisma from "@/lib/db";
 
@@ -55,5 +56,6 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
     data: { deletedAt: new Date() },
   });
 
+  bumpSharedCache("chat-broadcast"); // 삭제된 전체공지가 바로 사라지게
   return NextResponse.json({ ok: true });
 }

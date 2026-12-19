@@ -5,6 +5,9 @@ Allow: /
 Disallow: /admin/
 Disallow: /api/
 
+# 글쓰기·답글 화면 (수집 대상 아님 — 봇이 답글 링크마다 들어오는 부하 방지)
+Disallow: /board/*/write
+
 # 레거시 제로보드 경로 (리다이렉트 됨)
 Disallow: /bbs/
 

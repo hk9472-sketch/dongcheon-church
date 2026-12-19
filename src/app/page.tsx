@@ -1,6 +1,9 @@
 import { cookies } from "next/headers";
 import prisma from "@/lib/db";
 import { sanitizeHtml } from "@/lib/sanitize";
+import { sharedCached } from "@/lib/sharedCache";
+
+const HOME_CACHE_MS = 30_000;
 import WidgetSlot, { WidgetTab } from "@/components/widgets/WidgetSlot";
 import {
   BoardBody,
@@ -222,19 +225,12 @@ async function getRecentComments(rows: number): Promise<RecentComment[]> {
   }
 }
 
-export default async function HomePage() {
-  // 로그인 여부 확인
-  const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("dc_session")?.value;
-  let isLoggedIn = false;
-  if (sessionToken) {
-    const session = await prisma.session.findUnique({
-      where: { sessionToken },
-      select: { expires: true },
-    });
-    isLoggedIn = !!session && session.expires > new Date();
-  }
-
+/**
+ * 첫 화면 데이터 — 로그인 여부(비공개 게시판 표시)만 다르고 모든 방문자에게 같다.
+ * 30초 동안 한 번만 조회해 공유하고(sharedCached), 글·댓글이 바뀌면 바로 새로 조회한다
+ * (bumpSharedCache("home") — 글쓰기·삭제·댓글 API). 화면 수만큼 DB 조회가 늘지 않게.
+ */
+async function loadHomeData(isLoggedIn: boolean) {
   // 위젯 줄 수
   const rowsRow = await prisma.siteSetting.findUnique({
     where: { key: "skin_widget_rows" },
@@ -291,6 +287,48 @@ export default async function HomePage() {
         ),
       )
     : "";
+
+  return {
+    widgetRows,
+    layout,
+    titleOverrides,
+    allKeys,
+    boardMap,
+    postsByBoard,
+    latestNotice,
+    recentNewPosts,
+    recentComments,
+    noticeContentHtml,
+  };
+}
+
+export default async function HomePage() {
+  // 로그인 여부 확인
+  const cookieStore = await cookies();
+  const sessionToken = cookieStore.get("dc_session")?.value;
+  let isLoggedIn = false;
+  if (sessionToken) {
+    const session = await prisma.session.findUnique({
+      where: { sessionToken },
+      select: { expires: true },
+    });
+    isLoggedIn = !!session && session.expires > new Date();
+  }
+
+  // 위젯 데이터 — 30초 공유 캐시 (로그인/비로그인 2종)
+  const {
+    widgetRows,
+    layout,
+    titleOverrides,
+    boardMap,
+    postsByBoard,
+    latestNotice,
+    recentNewPosts,
+    recentComments,
+    noticeContentHtml,
+  } = await sharedCached(isLoggedIn ? "member" : "guest", "home", HOME_CACHE_MS, () =>
+    loadHomeData(isLoggedIn),
+  );
 
   /** 키 → 위젯 탭 정보 (단일 키). 권한 없으면 null. */
   function buildTab(key: string): WidgetTab | null {

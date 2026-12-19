@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 import { checkAccAccess } from "@/lib/accountAuth";
 import {
@@ -144,5 +145,6 @@ export async function POST(req: NextRequest) {
     return created.id;
   });
 
+  bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
   return NextResponse.json({ ok: true, postId, boardSlug, subject });
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sharedCached, bumpSharedCache } from "@/lib/sharedCache";
 import { cookies } from "next/headers";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
@@ -160,6 +161,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  if (toBroadcast) bumpSharedCache("chat-broadcast"); // 전체공지 즉시 반영
   return NextResponse.json({ id: created.id, createdAt: created.createdAt });
 }
 
@@ -243,11 +245,14 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
       take: 50,
     }),
-    prisma.chatMessage.findMany({
-      where: { toBroadcast: true, deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
+    // 전체공지 최근 20건 — 모든 사람에게 같은 내용이라 10초 동안 한 번만 조회해 공유
+    sharedCached("recent", "chat-broadcast", 10_000, () =>
+      prisma.chatMessage.findMany({
+        where: { toBroadcast: true, deletedAt: null },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ),
   ]);
 
   return NextResponse.json({ unread, broadcasts });

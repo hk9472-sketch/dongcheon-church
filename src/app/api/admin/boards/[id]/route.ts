@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 
 /** 숫자 칸 — 문자열("99")도 숫자로. 숫자가 아니거나 범위 밖이면 undefined(그 칸은 저장 안 함) */
@@ -130,6 +131,7 @@ export async function PUT(
       }
     }
 
+    bumpSharedCache("home"); // 첫 화면 위젯(게시판 이름·공개 범위) 즉시 반영
     return NextResponse.json(board);
   } catch (error) {
     console.error("Board update error:", error);

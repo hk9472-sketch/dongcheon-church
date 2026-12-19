@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { startVisiblePolling } from "@/lib/visiblePoll";
 
 interface ChatMessage {
   id: number;
@@ -120,10 +121,13 @@ export default function ChatDialog({ peer, self, onClose }: Props) {
         })
         .catch(() => {});
     };
-    load();
-    if (search) return; // 검색 모드는 폴링 X
-    const t = setInterval(load, POLL_MS);
-    return () => { cancelled = true; clearInterval(t); };
+    if (search) {
+      load(); // 검색 모드는 폴링 X
+      return () => { cancelled = true; };
+    }
+    // 대화 창이 열려 있고 화면에 보일 때만 3초마다
+    const stop = startVisiblePolling(load, POLL_MS);
+    return () => { cancelled = true; stop(); };
   }, [withKey, guestParam, search]);
 
   // 메시지 도착 시 읽음 처리 (검색 모드 X)

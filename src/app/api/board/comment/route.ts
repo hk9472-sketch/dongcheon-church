@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { sanitizeHtml, stripAllHtml } from "@/lib/sanitize";
@@ -107,6 +108,7 @@ export async function POST(request: NextRequest) {
     // 원시 SQL 로 updatedAt 건드리지 않고 totalComment 만 증가시킨다.
     await prisma.$executeRaw`UPDATE posts SET totalComment = totalComment + 1 WHERE id = ${postId}`;
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ id: comment.id });
   } catch (error) {
     console.error("Comment error:", error);
@@ -180,6 +182,7 @@ export async function PUT(request: NextRequest) {
       data: { content: safeContent },
     });
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Edit comment error:", error);
@@ -235,6 +238,7 @@ export async function DELETE(request: NextRequest) {
     // 댓글 수 감소 — 원시 SQL 로 updatedAt 보존.
     await prisma.$executeRaw`UPDATE posts SET totalComment = GREATEST(totalComment - 1, 0) WHERE id = ${comment.postId}`;
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete comment error:", error);

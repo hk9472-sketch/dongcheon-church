@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
 
@@ -64,6 +65,7 @@ export async function POST(request: NextRequest) {
       data: { totalPosts: { decrement: 1 } },
     });
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Delete error:", error);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 import {
   parseLayout,
@@ -164,6 +165,7 @@ export async function PUT(request: NextRequest) {
     });
   }
 
+  bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
   return NextResponse.json({ ok: true });
 }
 
@@ -177,5 +179,6 @@ export async function DELETE(request: NextRequest) {
     create: { key: "widget_layout", value: serializeLayout(DEFAULT_LAYOUT) },
     update: { value: serializeLayout(DEFAULT_LAYOUT) },
   });
+  bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
   return NextResponse.json({ ok: true, layout: DEFAULT_LAYOUT });
 }

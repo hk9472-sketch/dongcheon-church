@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 
 const THEME_KEYS = [
@@ -205,5 +206,6 @@ export async function POST(request: NextRequest) {
     )
   );
 
+  bumpSharedCache("home"); // 위젯 줄 수 등 첫 화면 설정 즉시 반영
   return NextResponse.json({ message: "저장되었습니다." });
 }

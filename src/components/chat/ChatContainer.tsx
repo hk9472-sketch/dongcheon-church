@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { startVisiblePolling } from "@/lib/visiblePoll";
 import ChatDialog, { ChatPeer, SelfIdentity } from "./ChatDialog";
 import BulkSendDialog from "./BulkSendDialog";
 
@@ -94,9 +95,8 @@ export default function ChatContainer() {
         })
         .catch(() => {});
     };
-    load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
+    // 10초마다, 화면에 보일 때만 (숨은 탭은 멈춤 → 다시 보이면 즉시 확인)
+    return startVisiblePolling(load, 10_000);
   }, [self]);
 
   // 첫 mount 시 dismissed 목록 로드

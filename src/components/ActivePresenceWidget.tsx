@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { startVisiblePolling } from "@/lib/visiblePoll";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 
@@ -20,7 +21,7 @@ interface ActiveData {
 
 interface Position { left: number; top: number; }
 
-const POLL_MS = 5000;
+const POLL_MS = 15_000; // 화면에 보일 때만 (startVisiblePolling)
 const COLLAPSE_KEY = "dc_active_widget_collapsed";
 const POSITION_KEY = "dc_active_widget_pos";
 const DOCK_KEY = "dc_active_widget_docked";
@@ -115,9 +116,7 @@ export default function ActivePresenceWidget() {
         })
         .catch(() => {});
     };
-    load();
-    const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    return startVisiblePolling(load, POLL_MS);
   }, [isLoggedIn]);
 
   // 외부(푸터 "현재" 클릭) 에서 펼치도록 요청

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { bumpSharedCache } from "@/lib/sharedCache";
 import prisma from "@/lib/db";
 
 // POST /api/board/bulk-delete — 관리자 일괄 삭제
@@ -54,6 +55,7 @@ export async function POST(request: NextRequest) {
       data: { totalPosts: { decrement: result.count } },
     });
 
+    bumpSharedCache("home"); // 첫 화면 위젯 즉시 갱신
     return NextResponse.json({ success: true, deletedCount: result.count });
   } catch (error) {
     console.error("Bulk delete error:", error);
