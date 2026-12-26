@@ -117,20 +117,56 @@ export default function BackupPage() {
     setFtpRunning(type);
     setFtpMessage(null);
     try {
+      // 백업은 서버에서 백그라운드로 실행된다. 요청은 즉시 반환되고(=started),
+      // 완료 여부는 이력(history)을 폴링해 확인한다. 그래서 큰 백업이 돌아도
+      // 요청 타임아웃(504)으로 "실패"처럼 보이던 문제가 없다.
       const res = await fetch("/api/admin/backup/ftp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ type, subtype: filesSubtype }),
       });
       const data = await res.json();
-      if (res.ok && data.success) {
-        setFtpMessage({ type: "success", text: data.message });
-        setFtpLastBackup(data.lastBackup || null);
-        setFtpLastResult(data.message);
-      } else {
-        setFtpMessage({ type: "error", text: data.message || "백업에 실패했습니다." });
+      if (!res.ok || !data.started) {
+        setFtpMessage({ type: "error", text: data.message || "백업 시작에 실패했습니다." });
         await loadFtpSettings();
+        return;
       }
+
+      const historyId: number = data.historyId;
+      setFtpMessage({ type: "success", text: data.message || "백업을 시작했습니다. 진행 중…" });
+
+      // 완료까지 이력 폴링 (최대 30분)
+      const deadline = Date.now() + 30 * 60 * 1000;
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      while (Date.now() < deadline) {
+        await sleep(5000);
+        try {
+          const hres = await fetch("/api/admin/backup/history?limit=10");
+          if (!hres.ok) continue;
+          const hist = await hres.json();
+          const row = (hist.items || []).find(
+            (it: { id: number }) => it.id === historyId
+          );
+          if (row && row.endedAt) {
+            if (row.success) {
+              setFtpMessage({ type: "success", text: `백업 완료 — ${row.details || "성공"}` });
+            } else {
+              setFtpMessage({
+                type: "error",
+                text: `백업 실패 — ${row.errorMessage || row.details || "실패"}`,
+              });
+            }
+            await loadFtpSettings();
+            return;
+          }
+        } catch {
+          // 네트워크 일시 오류는 무시하고 다음 폴링
+        }
+      }
+      setFtpMessage({
+        type: "error",
+        text: "백업이 아직 진행 중입니다. 잠시 후 아래 이력에서 결과를 확인해 주세요.",
+      });
     } catch {
       setFtpMessage({ type: "error", text: "FTP 백업 요청에 실패했습니다." });
     } finally {

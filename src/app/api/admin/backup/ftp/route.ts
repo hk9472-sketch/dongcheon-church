@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { execFileSync } from "child_process";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import path from "path";
 import fs from "fs";
+
+const execFileAsync = promisify(execFile);
+
+// 백업 동시 실행 방지 플래그 (단일 Node 프로세스 전역)
+function isBackupRunning(): boolean {
+  return (globalThis as Record<string, unknown>).__dcFtpBackupRunning === true;
+}
+function setBackupRunning(v: boolean): void {
+  (globalThis as Record<string, unknown>).__dcFtpBackupRunning = v;
+}
 
 async function verifyAdmin(request: NextRequest) {
   const sessionToken = request.cookies.get("dc_session")?.value;
@@ -133,7 +144,7 @@ async function getFtpSettings() {
   };
 }
 
-function uploadFileViaCurl(
+async function uploadFileViaCurl(
   localPath: string,
   remoteFileName: string,
   ftp: { host: string; port: string; user: string; password: string; remotePath: string }
@@ -153,7 +164,7 @@ function uploadFileViaCurl(
     "--max-time", "600",
     "-s", "-S",
   ];
-  execFileSync("curl", args, { maxBuffer: 10 * 1024 * 1024 });
+  await execFileAsync("curl", args, { maxBuffer: 10 * 1024 * 1024 });
 }
 
 function ensureTmpDir(): string {
@@ -265,12 +276,15 @@ export async function POST(request: NextRequest) {
   }
   const ftpWithPassword = { ...ftp, password: actualPassword };
 
-  const tmpDir = ensureTmpDir();
-  const timestamp = kstDateTimeStr();
-  const results: string[] = [];
-  const filesToCleanup: string[] = [];
+  // 동시 실행 방지 — 단일 Node 프로세스이므로 전역 플래그로 충분
+  if (isBackupRunning()) {
+    return NextResponse.json(
+      { message: "이미 백업이 진행 중입니다. 완료 후 다시 시도해 주세요.", running: true },
+      { status: 409 }
+    );
+  }
 
-  // BackupHistory 시작 행 — 종료 시 update
+  // BackupHistory 시작 행 — endedAt=null 이면 "진행 중". 백그라운드 작업이 종료 시 update.
   const startedAt = new Date();
   const historyRow = await prisma.backupHistory.create({
     data: {
@@ -280,53 +294,85 @@ export async function POST(request: NextRequest) {
       success: false,
     },
   });
+
+  // 백그라운드로 실행하고 요청은 즉시 반환한다. 자식 프로세스(mysqldump/tar/curl)는
+  // 비동기 execFile 로 돌리므로 백업이 수 분 걸려도 이벤트 루프(=사이트)가 멈추지 않는다.
+  // 진행/결과는 BackupHistory(= /api/admin/backup/history)에서 확인.
+  setBackupRunning(true);
+  void runBackupJob({
+    historyId: historyRow.id,
+    type,
+    subtype,
+    startedAt,
+    ftpWithPassword,
+  });
+
+  return NextResponse.json({
+    started: true,
+    historyId: historyRow.id,
+    message: "백업을 시작했습니다. 완료까지 수 분 걸릴 수 있어요. (아래 이력에서 진행·결과 확인)",
+  });
+}
+
+// ─── 실제 백업 작업 (백그라운드에서 비동기 실행) ───
+async function runBackupJob(opts: {
+  historyId: number;
+  type: string;
+  subtype: string;
+  startedAt: Date;
+  ftpWithPassword: { host: string; port: string; user: string; password: string; remotePath: string };
+}): Promise<void> {
+  const { historyId, type, subtype, startedAt, ftpWithPassword } = opts;
+  const tmpDir = ensureTmpDir();
+  const timestamp = kstDateTimeStr();
+  const results: string[] = [];
+  const filesToCleanup: string[] = [];
   let historyFilesCount = 0;
 
   try {
     // ─── DB backup ───
     if (type === "db" || type === "full") {
       const dbUrl = process.env.DATABASE_URL;
+      const db = dbUrl ? parseDatabaseUrl(dbUrl) : null;
       if (!dbUrl) {
-        return NextResponse.json({ message: "DATABASE_URL이 설정되지 않았습니다." }, { status: 500 });
-      }
-      const db = parseDatabaseUrl(dbUrl);
-      if (!db) {
-        return NextResponse.json({ message: "DATABASE_URL 형식을 파싱할 수 없습니다." }, { status: 500 });
-      }
+        results.push("DB 백업 실패: DATABASE_URL 미설정");
+      } else if (!db) {
+        results.push("DB 백업 실패: DATABASE_URL 형식 파싱 불가");
+      } else {
+        // 압축된 단일 파일 .sql.gz 로 업로드
+        const dumpFileName = `dongcheon-db-${timestamp}.sql.gz`;
+        const dumpFilePath = path.join(tmpDir, dumpFileName);
+        const sqlPath = path.join(tmpDir, `dongcheon-db-${timestamp}.sql`);
 
-      // 압축된 단일 파일 .sql.gz 로 업로드
-      const dumpFileName = `dongcheon-db-${timestamp}.sql.gz`;
-      const dumpFilePath = path.join(tmpDir, dumpFileName);
-      const sqlPath = path.join(tmpDir, `dongcheon-db-${timestamp}.sql`);
+        try {
+          const dumpArgs = [
+            `-h${db.host}`,
+            `-P${db.port}`,
+            `-u${db.user}`,
+            db.database,
+            "--single-transaction",
+            "--routines",
+            "--triggers",
+            "--no-tablespaces",
+          ];
+          const { stdout: dump } = await execFileAsync("mysqldump", dumpArgs, {
+            maxBuffer: 512 * 1024 * 1024,
+            env: { ...process.env, MYSQL_PWD: db.password },
+          });
+          await fs.promises.writeFile(sqlPath, dump);
+          filesToCleanup.push(sqlPath);
 
-      try {
-        const dumpArgs = [
-          `-h${db.host}`,
-          `-P${db.port}`,
-          `-u${db.user}`,
-          db.database,
-          "--single-transaction",
-          "--routines",
-          "--triggers",
-          "--no-tablespaces",
-        ];
-        const dump = execFileSync("mysqldump", dumpArgs, {
-          maxBuffer: 200 * 1024 * 1024,
-          env: { ...process.env, MYSQL_PWD: db.password },
-        });
-        fs.writeFileSync(sqlPath, dump);
-        filesToCleanup.push(sqlPath);
+          // gzip 압축 (sqlPath → sqlPath + ".gz", 원본은 사라짐)
+          await execFileAsync("gzip", ["-f", sqlPath]);
+          filesToCleanup.push(dumpFilePath);
 
-        // gzip 압축 (sqlPath → sqlPath + ".gz", 원본은 사라짐)
-        execFileSync("gzip", ["-f", sqlPath]);
-        filesToCleanup.push(dumpFilePath);
-
-        uploadFileViaCurl(dumpFilePath, dumpFileName, ftpWithPassword);
-        const stat = fs.statSync(dumpFilePath);
-        results.push(`DB 덤프 업로드: ${dumpFileName} (${fmtBytes(stat.size)})`);
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        results.push(`DB 백업 실패: ${msg}`);
+          await uploadFileViaCurl(dumpFilePath, dumpFileName, ftpWithPassword);
+          const stat = fs.statSync(dumpFilePath);
+          results.push(`DB 덤프 업로드: ${dumpFileName} (${fmtBytes(stat.size)})`);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          results.push(`DB 백업 실패: ${msg}`);
+        }
       }
     }
 
@@ -408,7 +454,7 @@ export async function POST(request: NextRequest) {
             // 5. tar -czf 로 압축 아카이브 생성
             const archiveName = `dongcheon-files-${subtype}-${timestamp}.tar.gz`;
             const archivePath = path.join(tmpDir, archiveName);
-            execFileSync(
+            await execFileAsync(
               "tar",
               ["-czf", archivePath, "-C", dataDir, `--files-from=${listFile}`],
               { maxBuffer: 100 * 1024 * 1024 }
@@ -416,7 +462,7 @@ export async function POST(request: NextRequest) {
             filesToCleanup.push(archivePath);
 
             // 6. 단일 아카이브 업로드
-            uploadFileViaCurl(archivePath, archiveName, ftpWithPassword);
+            await uploadFileViaCurl(archivePath, archiveName, ftpWithPassword);
             const stat = fs.statSync(archivePath);
             results.push(
               `첨부 ${subtypeLabel} 업로드: ${archiveName} (${pathsToBackup.length}개, ${fmtBytes(stat.size)})`
@@ -448,7 +494,7 @@ export async function POST(request: NextRequest) {
     // 이력 종료 갱신
     const endedAt = new Date();
     await prisma.backupHistory.update({
-      where: { id: historyRow.id },
+      where: { id: historyId },
       data: {
         endedAt,
         durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -457,21 +503,14 @@ export async function POST(request: NextRequest) {
         details: results.join("\n"),
       },
     }).catch(() => { /* 로깅 실패는 무시 */ });
-
-    return NextResponse.json({
-      success: allSuccess,
-      message: resultSummary,
-      details: results,
-      lastBackup: kstISOString(),
-    });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "FTP 백업 중 오류가 발생했습니다.";
-    await setSetting("ftp_last_result", `실패 - ${msg}`);
+    await setSetting("ftp_last_result", `실패 - ${msg}`).catch(() => { /* ignore */ });
 
     // 이력 종료 갱신 — 예외 시 errorMessage 기록
     const endedAt = new Date();
     await prisma.backupHistory.update({
-      where: { id: historyRow.id },
+      where: { id: historyId },
       data: {
         endedAt,
         durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -481,9 +520,8 @@ export async function POST(request: NextRequest) {
         errorMessage: msg,
       },
     }).catch(() => { /* 로깅 실패는 무시 */ });
-
-    return NextResponse.json({ success: false, message: msg }, { status: 500 });
   } finally {
+    setBackupRunning(false);
     // Cleanup temp files
     for (const f of filesToCleanup) {
       cleanupFile(f);
