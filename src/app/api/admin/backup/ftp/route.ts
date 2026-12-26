@@ -357,10 +357,19 @@ export async function POST(request: NextRequest) {
           walk(dataDir, "");
 
           // 2. 이전 인벤토리 와 diff
-          const prevInvJson = await getSetting("ftp_file_inventory");
+          //    인벤토리(전체 파일 목록 JSON)는 파일 수가 많으면 수백 KB 로 커져
+          //    site_settings.value(@db.Text = 64KB) 를 초과한다. 그래서 DB 가 아닌
+          //    파일에 저장한다. (data/backup-tmp 는 walk 에서 제외되어 백업 대상에도 안 들어감)
+          const invPath = path.join(tmpDir, "ftp_file_inventory.json");
           let prevInv: Record<string, { mtime: number; size: number }> = {};
           try {
-            prevInv = prevInvJson ? JSON.parse(prevInvJson) : {};
+            if (fs.existsSync(invPath)) {
+              prevInv = JSON.parse(fs.readFileSync(invPath, "utf-8"));
+            } else {
+              // 과거 버전이 DB 에 저장해 둔 인벤토리가 있으면 1회 승계 (마이그레이션)
+              const legacy = await getSetting("ftp_file_inventory");
+              if (legacy) prevInv = JSON.parse(legacy);
+            }
           } catch { prevInv = {}; }
 
           const added: string[] = [];
@@ -416,8 +425,10 @@ export async function POST(request: NextRequest) {
 
           historyFilesCount = pathsToBackup.length;
 
-          // 7. 인벤토리 갱신 (subtype 무관, 다음 diff 의 기준)
-          await setSetting("ftp_file_inventory", JSON.stringify(currInv));
+          // 7. 인벤토리 갱신 (subtype 무관, 다음 diff 의 기준) — 파일로 저장 (DB 컬럼 크기 제한 회피)
+          fs.writeFileSync(invPath, JSON.stringify(currInv));
+          // 과거 DB 에 남아있던(실패로 미저장되었거나 작던) 레거시 값은 정리
+          await prisma.siteSetting.deleteMany({ where: { key: "ftp_file_inventory" } }).catch(() => {});
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           results.push(`첨부파일 백업 실패: ${msg}`);
