@@ -124,7 +124,7 @@ async function getFtpSettings() {
   const keys = [
     "ftp_host", "ftp_port", "ftp_user", "ftp_password", "ftp_remote_path",
     "ftp_enabled", "ftp_schedule_hour", "ftp_schedule_minute", "ftp_backup_type",
-    "ftp_keep_days",
+    "ftp_keep_days", "ftp_schedule_freq", "ftp_schedule_dow", "ftp_schedule_dom",
   ];
   const settings: Record<string, string> = {};
   for (const key of keys) {
@@ -141,6 +141,10 @@ async function getFtpSettings() {
     scheduleMinute: settings.ftp_schedule_minute || "0",
     backupType: settings.ftp_backup_type || "full",
     keepDays: settings.ftp_keep_days || "30",
+    // 백업 주기: daily(매일) | weekly(매주 dow요일) | monthly(매월 dom일)
+    scheduleFreq: settings.ftp_schedule_freq || "daily",
+    scheduleDow: settings.ftp_schedule_dow || "0",   // 0=일 .. 6=토
+    scheduleDom: settings.ftp_schedule_dom || "1",   // 1..28
   };
 }
 
@@ -205,6 +209,9 @@ export async function GET(request: NextRequest) {
     scheduleMinute: ftp.scheduleMinute,
     backupType: ftp.backupType,
     keepDays: ftp.keepDays,
+    scheduleFreq: ftp.scheduleFreq,
+    scheduleDow: ftp.scheduleDow,
+    scheduleDom: ftp.scheduleDom,
     lastBackup,
     lastResult,
   });
@@ -218,7 +225,7 @@ export async function PUT(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { host, port, user, password, remotePath, enabled, scheduleHour, scheduleMinute, backupType, keepDays } = body;
+  const { host, port, user, password, remotePath, enabled, scheduleHour, scheduleMinute, backupType, keepDays, scheduleFreq, scheduleDow, scheduleDom } = body;
 
   await setSetting("ftp_host", host || "");
   await setSetting("ftp_port", String(port || "21"));
@@ -232,6 +239,13 @@ export async function PUT(request: NextRequest) {
   await setSetting("ftp_schedule_minute", String(scheduleMinute ?? "0"));
   await setSetting("ftp_backup_type", backupType || "full");
   await setSetting("ftp_keep_days", String(keepDays ?? "30"));
+  // 백업 주기 — 유효값만 저장 (daily|weekly|monthly), dow 0..6, dom 1..28
+  const freq = ["daily", "weekly", "monthly"].includes(scheduleFreq) ? scheduleFreq : "daily";
+  const dow = String(Math.min(6, Math.max(0, parseInt(scheduleDow, 10) || 0)));
+  const dom = String(Math.min(28, Math.max(1, parseInt(scheduleDom, 10) || 1)));
+  await setSetting("ftp_schedule_freq", freq);
+  await setSetting("ftp_schedule_dow", dow);
+  await setSetting("ftp_schedule_dom", dom);
 
   return NextResponse.json({ message: "FTP 설정이 저장되었습니다." });
 }

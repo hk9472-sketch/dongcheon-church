@@ -33,6 +33,23 @@ async function downloadFromApi(url: string, fallbackName: string) {
   URL.revokeObjectURL(objUrl);
 }
 
+const DOW_LABELS = ["일", "월", "화", "수", "목", "금", "토"];
+
+// 주기 설정 → crontab 식 생성
+function buildCronExpr(min: string, hour: string, freq: string, dow: string, dom: string): string {
+  if (freq === "weekly") return `${min} ${hour} * * ${dow}`;
+  if (freq === "monthly") return `${min} ${hour} ${dom} * *`;
+  return `${min} ${hour} * * *`; // daily
+}
+
+// 주기 설정 → 사람이 읽는 요약
+function scheduleSummary(freq: string, dow: string, dom: string, hour: string, minute: string): string {
+  const time = `${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
+  if (freq === "weekly") return `매주 ${DOW_LABELS[parseInt(dow, 10)] ?? "일"}요일 ${time}`;
+  if (freq === "monthly") return `매월 ${dom}일 ${time}`;
+  return `매일 ${time}`;
+}
+
 export default function BackupPage() {
   const [downloading, setDownloading] = useState<string | null>(null);
 
@@ -47,6 +64,10 @@ export default function BackupPage() {
   const [ftpScheduleMinute, setFtpScheduleMinute] = useState("0");
   const [ftpBackupType, setFtpBackupType] = useState("full");
   const [ftpKeepDays, setFtpKeepDays] = useState("30");
+  // 백업 주기: daily(매일) | weekly(매주) | monthly(매월)
+  const [ftpScheduleFreq, setFtpScheduleFreq] = useState<"daily" | "weekly" | "monthly">("daily");
+  const [ftpScheduleDow, setFtpScheduleDow] = useState("0"); // 0=일 .. 6=토
+  const [ftpScheduleDom, setFtpScheduleDom] = useState("1"); // 1..28
   const [ftpLastBackup, setFtpLastBackup] = useState<string | null>(null);
   const [ftpLastResult, setFtpLastResult] = useState<string | null>(null);
   const [ftpSaving, setFtpSaving] = useState(false);
@@ -69,6 +90,9 @@ export default function BackupPage() {
       setFtpScheduleMinute(data.scheduleMinute || "0");
       setFtpBackupType(data.backupType || "full");
       setFtpKeepDays(data.keepDays || "30");
+      setFtpScheduleFreq(["daily", "weekly", "monthly"].includes(data.scheduleFreq) ? data.scheduleFreq : "daily");
+      setFtpScheduleDow(data.scheduleDow || "0");
+      setFtpScheduleDom(data.scheduleDom || "1");
       setFtpLastBackup(data.lastBackup || null);
       setFtpLastResult(data.lastResult || null);
     } catch {
@@ -96,6 +120,9 @@ export default function BackupPage() {
           scheduleMinute: ftpScheduleMinute,
           backupType: ftpBackupType,
           keepDays: ftpKeepDays,
+          scheduleFreq: ftpScheduleFreq,
+          scheduleDow: ftpScheduleDow,
+          scheduleDom: ftpScheduleDom,
         }),
       });
       const data = await res.json();
@@ -513,6 +540,37 @@ export default function BackupPage() {
                       </span>
                     </label>
 
+                    {/* 백업 주기 */}
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <label className="text-xs text-gray-600 w-16">백업 주기</label>
+                      <select value={ftpScheduleFreq}
+                        onChange={(e) => setFtpScheduleFreq(e.target.value as "daily" | "weekly" | "monthly")}
+                        className="px-2 py-1 text-xs border rounded">
+                        <option value="daily">매일</option>
+                        <option value="weekly">매주</option>
+                        <option value="monthly">매월</option>
+                      </select>
+                      {ftpScheduleFreq === "weekly" && (
+                        <select value={ftpScheduleDow} onChange={(e) => setFtpScheduleDow(e.target.value)}
+                          className="px-2 py-1 text-xs border rounded">
+                          {DOW_LABELS.map((d, i) => (
+                            <option key={i} value={String(i)}>{d}요일</option>
+                          ))}
+                        </select>
+                      )}
+                      {ftpScheduleFreq === "monthly" && (
+                        <select value={ftpScheduleDom} onChange={(e) => setFtpScheduleDom(e.target.value)}
+                          className="px-2 py-1 text-xs border rounded">
+                          {Array.from({ length: 28 }, (_, i) => (
+                            <option key={i} value={String(i + 1)}>{i + 1}일</option>
+                          ))}
+                        </select>
+                      )}
+                      {ftpScheduleFreq === "monthly" && (
+                        <span className="text-gray-400 text-[11px]">— 1~28일만 (말일 편차 방지)</span>
+                      )}
+                    </div>
+
                     {/* 시간 설정 */}
                     <div className="flex items-center gap-2">
                       <label className="text-xs text-gray-600 w-16">백업 시간</label>
@@ -661,13 +719,13 @@ export default function BackupPage() {
           {/* 정기 백업 안내 */}
           <div className={`rounded border p-3 ${ftpEnabled ? "bg-green-50 border-green-300" : "bg-gray-50 border-gray-300"}`}>
             <p className={`text-xs font-medium mb-1 ${ftpEnabled ? "text-green-800" : "text-gray-600"}`}>
-              ※ 정기 백업 {ftpEnabled ? "활성" : "비활성"} — 매일 {ftpScheduleHour.padStart(2, "0")}:{ftpScheduleMinute.padStart(2, "0")} / {ftpBackupType === "full" ? "전체" : ftpBackupType === "db" ? "DB" : "첨부파일"} / {ftpKeepDays === "0" ? "무제한 보관" : `${ftpKeepDays}일 보관`}
+              ※ 정기 백업 {ftpEnabled ? "활성" : "비활성"} — {scheduleSummary(ftpScheduleFreq, ftpScheduleDow, ftpScheduleDom, ftpScheduleHour, ftpScheduleMinute)} / {ftpBackupType === "full" ? "전체" : ftpBackupType === "db" ? "DB" : "첨부파일"} / {ftpKeepDays === "0" ? "무제한 보관" : `${ftpKeepDays}일 보관`}
             </p>
             <p className="text-xs text-gray-600 mb-2">
               서버 crontab에 아래 명령을 등록하세요.
             </p>
             <code className="block text-[11px] bg-white/80 border border-gray-200 rounded px-2 py-1.5 text-gray-800 break-all leading-relaxed">
-              {ftpScheduleMinute} {ftpScheduleHour} * * * curl -s -X POST http://localhost:3000/api/admin/backup/ftp -H &quot;Content-Type: application/json&quot; -d &apos;{`{"type":"${ftpBackupType}","scheduled":true}`}&apos;
+              {buildCronExpr(ftpScheduleMinute, ftpScheduleHour, ftpScheduleFreq, ftpScheduleDow, ftpScheduleDom)} curl -s -X POST http://localhost:3000/api/admin/backup/ftp -H &quot;Content-Type: application/json&quot; -d &apos;{`{"type":"${ftpBackupType}","scheduled":true}`}&apos;
             </code>
           </div>
         </div>
